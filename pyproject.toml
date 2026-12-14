@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "guillotine-bench"
+version = "0.1.0"
+description = "Testbench for Guillotine cutting algorithms"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+guillotine-bench = "guillotine.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["guillotine*"]

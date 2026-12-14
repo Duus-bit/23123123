@@ -1,0 +1,17 @@
+{
+  "stock": {
+    "width": 200,
+    "height": 100,
+    "kerf": 2
+  },
+  "pieces": [
+    { "id": "p1", "width": 50, "height": 40, "can_rotate": true },
+    { "id": "p2", "width": 30, "height": 70, "can_rotate": true },
+    { "id": "p3", "width": 80, "height": 20, "can_rotate": true },
+    { "id": "p4", "width": 45, "height": 45, "can_rotate": true },
+    { "id": "p5", "width": 25, "height": 60, "can_rotate": true },
+    { "id": "p6", "width": 55, "height": 30, "can_rotate": true },
+    { "id": "p7", "width": 20, "height": 20, "can_rotate": true },
+    { "id": "p8", "width": 35, "height": 25, "can_rotate": true }
+  ]
+}
