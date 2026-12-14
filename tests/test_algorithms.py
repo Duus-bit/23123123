@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from guillotine.benchmark import run_benchmark
+from guillotine.benchmark import run_benchmark, run_monte_carlo
 from guillotine.instances import demo_instances, random_instance
 from guillotine.models import Piece, Stock
 from guillotine.registry import ALGORITHMS, get_algorithm
@@ -66,6 +66,33 @@ class TestGuillotineBench(unittest.TestCase):
     def test_piece_validation(self) -> None:
         with self.assertRaises(ValueError):
             Piece("bad", 0, 10)
+
+    def test_monte_carlo_ranks_by_waste(self) -> None:
+        result = run_monte_carlo(
+            200,
+            100,
+            orders=20,
+            pieces_per_order=8,
+            seed=99,
+            algorithm_names=["shelf_next_fit", "shelf_first_fit", "guillotine_recursive"],
+            skip_exact=True,
+        )
+        self.assertEqual(result.orders, 20)
+        self.assertEqual(len(result.ranking), 3)
+        self.assertEqual(result.skipped, [])
+        wastes = [a.avg_waste for a in result.ranking]
+        self.assertEqual(wastes, sorted(wastes))
+        self.assertTrue(all(a.orders == 20 for a in result.ranking))
+
+    def test_monte_carlo_changes_with_seed(self) -> None:
+        a = run_monte_carlo(150, 100, orders=10, pieces_per_order=6, seed=1, skip_exact=True)
+        b = run_monte_carlo(150, 100, orders=10, pieces_per_order=6, seed=2, skip_exact=True)
+        # Different seeds should usually change totals; allow equal by chance but seeds differ
+        self.assertNotEqual(a.seed, b.seed)
+        self.assertNotEqual(
+            [x.summary() for x in a.ranking],
+            [x.summary() for x in b.ranking],
+        )
 
 
 if __name__ == "__main__":

@@ -74,6 +74,19 @@ function renderAlgoList(algorithms) {
   }
 }
 
+function setBusy(busy) {
+  ["btn-run", "btn-montecarlo", "btn-montecarlo-side", "btn-random"].forEach((id) => {
+    const el = $(id);
+    if (el) el.disabled = busy;
+  });
+}
+
+function freshSeed() {
+  const seed = Math.floor(Math.random() * 1_000_000_000);
+  $("seed").value = String(seed);
+  return seed;
+}
+
 function renderResults(payload) {
   const board = $("leaderboard");
   const gallery = $("gallery");
@@ -113,10 +126,91 @@ function renderResults(payload) {
   });
 }
 
+function renderMonteCarlo(payload) {
+  const board = $("leaderboard");
+  const gallery = $("gallery");
+  board.innerHTML = "";
+  gallery.innerHTML = "";
+
+  const winner = payload.ranking[0];
+  const stats = [
+    ["Mindst spild", winner?.algorithm ?? "—"],
+    ["Avg waste", winner ? String(winner.avg_waste) : "—"],
+    ["Wins", winner ? `${winner.wins_least_waste}/${payload.orders}` : "—"],
+    ["Seed", String(payload.seed)],
+  ];
+  stats.forEach(([label, value], i) => {
+    const el = document.createElement("div");
+    el.className = "stat" + (i === 0 ? " winner" : "");
+    el.style.animationDelay = `${i * 0.05}s`;
+    el.innerHTML = `<div class="label">${label}</div><div class="value">${value}</div>`;
+    board.appendChild(el);
+  });
+
+  const table = document.createElement("table");
+  table.className = "rank-table";
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Algoritme</th>
+        <th class="num">Avg spild</th>
+        <th class="num">Wins</th>
+        <th class="num">Util%</th>
+        <th class="num">Avg ms</th>
+      </tr>
+    </thead>
+  `;
+  const tbody = document.createElement("tbody");
+  payload.ranking.forEach((r, i) => {
+    const tr = document.createElement("tr");
+    if (i === 0) tr.className = "winner";
+    tr.innerHTML = `
+      <td>${i + 1}</td>
+      <td>${r.algorithm}${i === 0 ? " ★" : ""}</td>
+      <td class="num">${r.avg_waste}</td>
+      <td class="num">${r.wins_least_waste}/${payload.orders}</td>
+      <td class="num">${r.avg_utilization}</td>
+      <td class="num">${r.avg_runtime_ms}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  gallery.appendChild(table);
+
+  const note = document.createElement("p");
+  note.className = "status";
+  note.textContent =
+    `Sample-layout fra 1. ordre i batchen` +
+    (payload.skipped?.length ? ` · sprang over: ${payload.skipped.join(", ")}` : "");
+  gallery.appendChild(note);
+
+  payload.ranking.forEach((r, i) => {
+    if (!r.svg) return;
+    const card = document.createElement("article");
+    card.className = "card";
+    card.style.animationDelay = `${0.05 + i * 0.06}s`;
+    const sample = r.sample_summary;
+    card.innerHTML = `
+      <header>
+        <h3>${r.algorithm}${i === 0 ? " ★" : ""}</h3>
+        <p class="meta">avg waste ${r.avg_waste} · ${r.wins_least_waste} wins</p>
+      </header>
+      <div class="svg-wrap">${r.svg}</div>
+      <p class="notes">${
+        sample
+          ? `sample: util ${sample.utilization}% · waste ${sample.waste_area} · placed ${sample.placed}`
+          : ""
+      }</p>
+    `;
+    gallery.appendChild(card);
+  });
+}
+
 async function runBenchmark(mode = "custom") {
   const status = $("status");
   status.textContent = "Kører…";
-  $("btn-run").disabled = true;
+  setBusy(true);
   try {
     const body = {
       mode,
@@ -130,6 +224,9 @@ async function runBenchmark(mode = "custom") {
       seed: Number($("seed").value || 42),
       n: Number($("n-random").value || 12),
     };
+    if (mode === "random") {
+      body.seed = freshSeed();
+    }
     if (mode !== "random") {
       body.pieces = parsePieces($("pieces").value);
     }
@@ -141,7 +238,6 @@ async function runBenchmark(mode = "custom") {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Fejl");
     if (mode === "random") {
-      // Reflect generated size fields already in stock; pieces unknown — keep textarea
       $("stock-w").value = data.stock.width;
       $("stock-h").value = data.stock.height;
       $("kerf").value = data.stock.kerf;
@@ -152,7 +248,46 @@ async function runBenchmark(mode = "custom") {
   } catch (err) {
     status.textContent = err.message || String(err);
   } finally {
-    $("btn-run").disabled = false;
+    setBusy(false);
+  }
+}
+
+async function runMonteCarlo() {
+  const status = $("status");
+  const orders = Number($("n-orders").value || 100);
+  status.textContent = `Kører ${orders} fake random ordrer…`;
+  setBusy(true);
+  try {
+    const seed = freshSeed();
+    const body = {
+      stock: {
+        width: Number($("stock-w").value),
+        height: Number($("stock-h").value),
+        kerf: Number($("kerf").value || 0),
+      },
+      algorithms: [...selectedAlgos],
+      orders,
+      n: Number($("n-random").value || 12),
+      seed,
+      exact_max_nodes: 2000,
+      skip_exact: true,
+    };
+    const res = await fetch("/api/montecarlo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Fejl");
+    renderMonteCarlo(data);
+    const w = data.ranking[0];
+    status.textContent =
+      `Færdig — ${data.orders} ordrer (seed ${data.seed}). ` +
+      `Mindst spild: ${w.algorithm} (avg ${w.avg_waste}, ${w.wins_least_waste}/${data.orders} wins).`;
+  } catch (err) {
+    status.textContent = err.message || String(err);
+  } finally {
+    setBusy(false);
   }
 }
 
@@ -172,6 +307,8 @@ async function boot() {
   $("demo").addEventListener("change", () => loadDemo($("demo").value));
   $("btn-random").addEventListener("click", () => runBenchmark("random"));
   $("btn-run").addEventListener("click", () => runBenchmark("custom"));
+  $("btn-montecarlo").addEventListener("click", () => runMonteCarlo());
+  $("btn-montecarlo-side").addEventListener("click", () => runMonteCarlo());
 
   await runBenchmark("custom");
 }

@@ -17,6 +17,7 @@
       <p class="brand-sub">Sammenlign skærealgoritmer på samme emne</p>
     </div>
     <nav class="top-actions">
+      <button type="button" id="btn-montecarlo" class="btn accent">100 random ordrer</button>
       <button type="button" id="btn-run" class="btn primary">Kør benchmark</button>
     </nav>
   </header>
@@ -48,13 +49,19 @@
           <input id="seed" type="number" value="42" />
         </label>
         <label class="field grow">
-          <span>Antal (random)</span>
+          <span>Emner pr. ordre</span>
           <input id="n-random" type="number" value="12" min="1" max="40" />
         </label>
       </div>
+      <label class="field">
+        <span>Antal fake ordrer</span>
+        <input id="n-orders" type="number" value="100" min="1" max="500" />
+      </label>
+      <p class="hint">Hver gang du trykker <strong>100 random ordrer</strong> skiftes seed automatisk, så batchen er ny. Rangeret efter mindst gennemsnit spild.</p>
       <div class="btn-row">
         <button type="button" id="btn-load-demo" class="btn ghost">Indlæs demo</button>
-        <button type="button" id="btn-random" class="btn ghost">Generér random</button>
+        <button type="button" id="btn-random" class="btn ghost">1 random ordre</button>
+        <button type="button" id="btn-montecarlo-side" class="btn ghost">100 random ordrer</button>
       </div>
 
       <h2 class="mt">Emner</h2>

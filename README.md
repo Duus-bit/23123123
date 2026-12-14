@@ -6,17 +6,20 @@ Lille testbench til **Guillotine cutting** (guillotine-skæring): sammenlign fle
 
 ```bash
 # CLI — kør alle algoritmer på demo-instansen "toy"
-python -m guillotine bench --instance toy
+python3 -m guillotine bench --instance toy
 
 # Random instans
-python -m guillotine bench --instance random --n 15 --seed 7
+python3 -m guillotine bench --instance random --n 15 --seed 7
+
+# 100 fake random ordrer — find algoritmen med mindst spild
+python3 -m guillotine montecarlo --orders 100 --n 12 --seed 7
 
 # Egen JSON-instans + SVG-layouts
-python -m guillotine bench --instance examples/mixed.json --svg-dir /tmp/guillotine-svg
+python3 -m guillotine bench --instance examples/mixed.json --svg-dir /tmp/guillotine-svg
 
 # Web-UI
-python web/server.py 8765
-# åbn http://127.0.0.1:8765
+python3 web/server.py 8765
+# åbn http://127.0.0.1:8765  → knap "100 random ordrer"
 ```
 
 ## Algoritmer

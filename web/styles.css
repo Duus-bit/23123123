@@ -168,7 +168,53 @@ textarea {
 
 .btn.primary:hover { background: #0c5a46; }
 
+.btn.accent {
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+  color: #fff8f2;
+}
+
+.btn.accent:hover { background: #a34b1d; }
+
 .btn.ghost { background: #fffdf8; }
+
+.top-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.rank-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0 1.25rem;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  background: #fffdf8;
+  border: 1px solid var(--line);
+}
+
+.rank-table th,
+.rank-table td {
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.rank-table th {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.rank-table tr.winner td {
+  background: color-mix(in srgb, var(--accent) 12%, #fffdf8);
+  font-weight: 500;
+}
+
+.rank-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 .algo-list {
   display: flex;
